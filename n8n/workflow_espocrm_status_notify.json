@@ -1,0 +1,69 @@
+{
+  "name": "EspoCRM Lead Status to Email",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "espocrm-lead-updated",
+        {
+          "name": "EspoCRM Lead Status to Email",
+          "nodes": [
+            {
+              "parameters": {
+                "path": "espocrm-lead-updated",
+                "httpMethod": "POST",
+                "responseMode": "lastNode",
+                "responseData": "={{ { status: 'ok' } }}"
+              },
+              "name": "Webhook",
+              "type": "n8n-nodes-base.webhook",
+              "typeVersion": 1,
+              "position": [200, 300]
+            },
+            {
+              "parameters": {
+                "functionCode": "// Payload от EspoCRM\nconst data = items[0].json;\n// Ожидаем: elementType, data, changes\n// Проверяем: поле status стало Qualified\nconst changes = data.changes || [];\nlet statusChange = null;\nfor (const c of changes) {\n  if (c.field === 'status') { statusChange = c; break; }\n}\nif (!statusChange) throw new Error('No status change');\nif (statusChange.new !== 'Qualified') throw new Error('Status not Qualified');\n// Подготовка письма\nreturn [{ json: { leadId: data.data.id, leadName: data.data.name, newStatus: statusChange.new } }];"
+              },
+              "name": "Check Status",
+              "type": "n8n-nodes-base.function",
+              "typeVersion": 1,
+              "position": [420, 300]
+            },
+            {
+              "parameters": {
+                "fromEmail": "={{ $credentials.smtp.credentials.user }}",
+                "toEmail": "={{ $credentials.manager.email }}",
+                "subject": "={{ 'Lead ' + $json.leadName + ' qualified' }}",
+                "text": "={{ 'Lead ' + $json.leadName + ' (ID: ' + $json.leadId + ') moved to Qualified. Please review.' }}",
+                "html": "={{ '<p>Lead <b>' + $json.leadName + '</b> (ID: ' + $json.leadId + ') moved to Qualified. Please review.</p>' }}"
+              },
+              "name": "Send Email",
+              "type": "n8n-nodes-base.emailSend",
+              "typeVersion": 1,
+              "position": [700, 300]
+            }
+          ],
+          "connections": {
+            "Webhook": {
+              "main": [
+                [
+                  {
+                    "node": "Check Status",
+                    "type": "main",
+                    "index": 0
+                  }
+                ]
+              ]
+            },
+            "Check Status": {
+              "main": [
+                [
+                  {
+                    "node": "Send Email",
+                    "type": "main",
+                    "index": 0
+                  }
+                ]
+              ]
+            }
+          }
+        }

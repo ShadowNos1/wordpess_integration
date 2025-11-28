@@ -1,0 +1,6 @@
+/* Simple styles for the lead capture form */
+.wp-lead-capture-form { max-width: 480px; margin: 0 auto; display: grid; gap: 8px; }
+.wp-lead-capture-form input[type='text'], .wp-lead-capture-form input[type='email'], .wp-lead-capture-form input[type='tel'], .wp-lead-capture-form textarea { width: 100%; padding: 8px; box-sizing: border-box; }
+.wp-lead-capture-form .wplc-feedback { color: #444; font-size: 0.95rem; margin-top: .5rem; }
+.wp-lead-capture-form button.wplc-submit { padding: 8px 12px; background: #0073aa; color: #fff; border: none; cursor: pointer; }
+.wp-lead-capture-form button.wplc-submit[disabled] { opacity: .6; cursor: not-allowed; }

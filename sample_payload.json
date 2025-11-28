@@ -1,0 +1,9 @@
+{
+  "name": "Иван Иванов",
+  "email": "ivan@example.com",
+  "phone": "+7 912 345-67-89",
+  "message": "Тестовое сообщение с сайта",
+  "page_url": "https://example.com/contact",
+  "source": "Website",
+  "received_at": "2025-11-28T12:34:56Z"
+}

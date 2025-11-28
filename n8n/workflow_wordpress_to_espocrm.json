@@ -1,0 +1,216 @@
+{
+  "name": "WordPress Lead to EspoCRM",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "wordpress-lead",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+          "responseData": "={{ { success: true } }}"
+      {
+        "parameters": {
+          "path": "wordpress-lead",
+          "httpMethod": "POST",
+          "responseMode": "lastNode",
+          "responseData": "={{ { success: true } }}"
+            "responseData": "={{ { success: true } }}"
+      "parameters": {
+        },
+        "name": "Webhook",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 1,
+        "position": [250, 300]
+      },
+        "functionCode": "// Валидация email и телефона\nconst item = items[0].json;\nconst email = item.email || '';\nconst phone = item.phone || '';\nconst errors = [];\nif (!/^\\S+@\\S+\\.\\S+$/.test(email)) errors.push('invalid_email');\nif (phone && !/^[0-9\\+\\-\\s\\(\\)]+$/.test(phone)) errors.push('invalid_phone');\nif (errors.length) {\n  throw new Error('Validation failed: ' + errors.join(', '));\n}\nitem.source = 'Website';\nitem.received_at = new Date().toISOString();\nreturn [{ json: item }];"
+      },
+      "name": "Validate & Enrich",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "headerAuth": {
+          "name": "Authorization",
+          "value": "Bearer {{ $credentials.espocrm.apiKey }}"
+        },
+        "url": "={{ 'https://' + $credentials.espocrm.baseUrl + '/api/v1/Lead?where=' + encodeURIComponent(JSON.stringify({email: $json.email})) }}",
+        "options": {}
+      },
+      "name": "Search by Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [700, 200]
+    },
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "headerAuth": {
+          "name": "Authorization",
+          "value": "Bearer {{ $credentials.espocrm.apiKey }}"
+        },
+        "url": "={{ 'https://' + $credentials.espocrm.baseUrl + '/api/v1/Lead?where=' + encodeURIComponent(JSON.stringify({phone: $json.phone})) }}",
+        "options": {}
+      },
+      "name": "Search by Phone",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [700, 380]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $node['Search by Email'].json.length > 0 }}",
+              "operation": "isTrue"
+            }
+          ]
+        }
+      },
+      "name": "Found by Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [940, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $node['Search by Phone'].json.length > 0 }}",
+              "operation": "isTrue"
+            }
+          ]
+        }
+      },
+      "name": "Found by Phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [940, 380]
+    },
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "headerAuth": {
+          "name": "Authorization",
+          "value": "Bearer {{ $credentials.espocrm.apiKey }}"
+        },
+        "url": "={{ 'https://' + $credentials.espocrm.baseUrl + '/api/v1/Lead' }}",
+        "method": "POST",
+        "jsonParameters": true,
+        "options": {},
+        "bodyParametersJson": "={{ { name: $json.name, email: $json.email, phone: $json.phone, description: $json.message, source: $json.source, received_at: $json.received_at } }}"
+      },
+      "name": "Create Lead (EspoCRM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [1160, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "headerAuth": {
+          "name": "Authorization",
+          "value": "Bearer {{ $credentials.espocrm.apiKey }}"
+        },
+        "url": "={{ 'https://' + $credentials.espocrm.baseUrl + '/api/v1/Lead/' + ($node['Search by Email'].json.length > 0 ? $node['Search by Email'].json[0].id : $node['Search by Phone'].json[0].id) }}",
+        "method": "PATCH",
+        "jsonParameters": true,
+        "bodyParametersJson": "={{ { name: $json.name, phone: $json.phone, description: $json.message, source: $json.source, received_at: $json.received_at } }}"
+      },
+      "name": "Update Lead (EspoCRM)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [1160, 150]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate & Enrich",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Enrich": {
+      "main": [
+        [
+          {
+            "node": "Search by Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search by Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search by Email": {
+      "main": [
+        [
+          {
+            "node": "Found by Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search by Phone": {
+      "main": [
+        [
+          {
+            "node": "Found by Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found by Email?": {
+      "main": [
+        [
+          {
+            "node": "Update Lead (EspoCRM)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Found by Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Found by Phone?": {
+      "main": [
+        [
+          {
+            "node": "Update Lead (EspoCRM)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Lead (EspoCRM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

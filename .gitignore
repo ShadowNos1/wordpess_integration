@@ -1,0 +1,64 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / Editor
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# node
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Composer / PHP
+vendor/
+composer.lock
+
+# WordPress
+wp-config.php
+wp-content/uploads/
+wp-content/cache/
+wp-content/upgrade/
+wp-content/backups/
+
+# Env / secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# n8n local data
+.n8n/
+
+# Logs
+*.log
+
+# Build / dist
+dist/
+build/
+coverage/
+
+# Archives
+*.zip
+*.tar.gz
+
+# misc
+.idea/
+.vscode/
+Thumbs.db
+~$*
+*.lnk
+
+# OS Thumbs & Index
+ehthumbs.db
+
+# Windows system files
+Thumbs.db
+
+# OneDrive: temporary
+~*.*

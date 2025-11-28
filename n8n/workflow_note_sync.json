@@ -1,0 +1,91 @@
+{
+  "name": "EspoCRM Note -> WordPress Applications Comment Sync (optional)",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "espocrm-note-created",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "responseData": "={{ { ok: true } }}"
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "const payload = items[0].json;\n// Ожидаем note, id сущности, опционально external_id\nconst note = payload.data || {};\nconst leadId = payload.data.lead_id || payload.data.related_id || null;\nif(!leadId) throw new Error('Lead ID missing');\nreturn [{json:{leadId, note}}];"
+      },
+      "name": "Map Payload",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "headerAuth",
+        "headerAuth": {
+          "name": "Authorization",
+          "value": "Bearer {{ $credentials.espocrm.apiKey }}"
+        },
+        "url": "={{ 'https://' + $credentials.espocrm.baseUrl + '/api/v1/Lead/' + $json.leadId }}",
+        "method": "GET",
+        "options": {}
+      },
+      "name": "Get Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "basicAuth",
+        "url": "={{ $credentials.wp.endpoint + '/wp-json/wp/v2/applications/' + $json.wpId + '/comments' }}",
+        "method": "POST",
+        "jsonParameters": true,
+        "options": {},
+        "bodyParametersJson": "={{ { 'content': $json.note.content, 'author_name': 'EspoCRM' } }}"
+      },
+      "name": "Add WP Comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [900, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Map Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Payload": {
+      "main": [
+        [
+          {
+            "node": "Get Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Lead": {
+      "main": [
+        [
+          {
+            "node": "Add WP Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
